@@ -4,12 +4,21 @@ import { nanoid } from 'nanoid'
 
 export const runtime = 'experimental-edge'
 
+const BOT_UA =
+  /bot|crawler|spider|preview|telegram|whatsapp|slack|discord|facebookexternalhit|twitterbot|linkedinbot|skype|googlebot|bingbot|yandex|embedly|quora|pinterest|vkshare|w3c_validator|redditbot|applebot|duckduckbot|baiduspider|semrushbot|ahrefsbot|mj12bot|petalbot|headlesschrome|phantomjs|puppeteer|playwright|chrome-lighthouse/i
+
 export const middleware = async (req: NextRequest) => {
   const pathName = req.nextUrl.pathname
   const roomMatch = pathName.match(/^\/room\/([^/]+)$/)
 
   if (!roomMatch) {
     return NextResponse.redirect(new URL('/', req.url))
+  }
+
+  // Block link-preview bots from consuming a slot
+  const ua = req.headers.get('user-agent') ?? ''
+  if (!ua || BOT_UA.test(ua)) {
+    return NextResponse.next()
   }
 
   const roomId = roomMatch[1]
